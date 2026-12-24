@@ -260,7 +260,26 @@ func (c *Controller) createTLSConfig(certsManager *xcerts.Manager) *tls.Config {
 		},
 		GetCertificate: certsManager.GetCertificate,
 	}
+
+	minVersion, err := tlsMinVersion(os.Getenv(envVuTLSMin))
+	if err != nil {
+		klog.Fatalf("Unable to set up TLS: %v", err)
+	}
+	config.MinVersion = minVersion
 	return config
+}
+
+// envVuTLSMin names the lowest TLS version the server accepts: "1.2" (also when unset) or "1.3".
+const envVuTLSMin = "VU_TLS_MIN"
+
+func tlsMinVersion(value string) (uint16, error) {
+	switch value {
+	case "", "1.2":
+		return tls.VersionTLS12, nil
+	case "1.3":
+		return tls.VersionTLS13, nil
+	}
+	return 0, fmt.Errorf("%s is neither 1.2 nor 1.3", envVuTLSMin)
 }
 
 // LoadX509KeyPair Internal func load an X509 key pair (private key , certificate)
